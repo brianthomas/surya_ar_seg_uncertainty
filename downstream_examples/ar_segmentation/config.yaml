@@ -30,7 +30,7 @@ data:
   # with check_disk_alignment.py.
   fix_corner_scaling: false
   # corner_scaling_channels: ['aia94', 'aia131', 'aia171', 'aia193', 'aia211', 'aia304', 'aia335', 'hmi_m']
-  # corner_scaling_sign: 1   # -1 only if check_disk_alignment.py shows the shift runs the other way
+  # corner_scaling_sign: -1 is REQUIRED with the fix on: check_disk_alignment.py measured it on July cubes (2026-11-13); the code default +1 doubles the shift
   #### Put your donwnstream (DS) specific parameters below this line
   # Directory holding the downloaded AR mask .h5 files, i.e. the parent of the
   # dataset's data/ folder. Relative paths resolve against the working directory.
