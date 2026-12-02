@@ -1,7 +1,7 @@
 # Known issue: 8 input channels are offset from the other 5 and from the AR masks
 
-**Status:** suspected data bug in the released core-sdo cubes; correction implemented and
-off by default (`data.fix_corner_scaling: false`) until a summer cube confirms its sign.
+**Status:** data bug in the released core-sdo cubes, confirmed on real July cubes 2026-11-13; correction implemented and
+off by default (`data.fix_corner_scaling: false`). With it on, `corner_scaling_sign: -1` is REQUIRED.
 Runs made before this note (including every bootstrap and seed-ablation run) used the
 uncorrected inputs.
 
@@ -58,7 +58,25 @@ group, aia1600 is not), which suggests the channels were processed in separate b
   are centered to within a few px, as predicted for January.
 - On a January cube corner-scaled synthetically to July (s = 1.034), `check_disk_alignment.py`
   measures about 70 px on both axes for the scaled channels and under 2 px after the correction.
-- **Not yet verified:** the size and sign of the shift on a real summer cube.
+- **Verified on real summer cubes (2026-11-13): the size matches, the sign does NOT.**
+  `check_disk_alignment.py` (limb-fit disk centres, reference hmi_bz) on the staged holdout
+  cubes, predicted shift 69 px for July and 1 px for December:
+
+  | cube | channel (limb rms) | measured dy, dx | residual, sign +1 | residual, sign -1 |
+  |---|---|---|---|---|
+  | 20240713_1700 | hmi_m (0.8) | -69.0, -68.8 | -137.9, -137.7 | +0.2, +0.3 |
+  | 20220708_1700 | hmi_m (0.8) | -69.3, -69.2 | -138.3, -138.2 | -0.3, -0.1 |
+  | 20240713_1700 | aia131 (2.4) | -67.6, -69.1 | -137.2, -136.9 | +0.8, -0.3 |
+  | 20231220_1700 | hmi_m (0.9) | -1.1, -1.1 | -2.0, -2.0 | +0.1, -0.0 |
+
+  aia94, 304 and 335 agree to a few px. aia171, 193 and 211 are flagged as unreliable limb fits,
+  because off-limb loops pull the limb. The five aligned channels measure <= 0.6 px. The
+  corrected disk therefore sits at -(s - 1) * 2048, i.e. toward index 0. That is consistent with scaling
+  about the far corner, or about (0, 0) followed by a flip of both axes. It is NOT consistent with the
+  (0, 0) anchoring assumed in the synthetic test above. Any config that enables the fix must set
+  `data.corner_scaling_sign: -1`. The code default stays +1 only so that existing configs keep
+  their behaviour. Checkpoints trained with the fix on and sign +1 (all `_pxfix` runs before
+  2026-11-13) saw double the shift, up to about 138 px in July. See `PIXEL_SHIFT_FIX_CONFIGS.md`.
 
 ## Effect on this project
 

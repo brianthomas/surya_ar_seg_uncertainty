@@ -15,8 +15,9 @@ three keys, plus a 4-line header comment:
 | `job_id` | `+ _pxfix` | keeps wandb runs distinguishable |
 | `path_experiment` | top-level configs: `+ _pxfix`; bootstrap sets: regime dir renamed, `.../<regime>/bootNN` → `.../<regime>_pxfix/bootNN` | the uncorrected checkpoints can't be overwritten, and `run_bootstrap_inference.py` builds `weights_root` from the regime name |
 
-`corner_scaling_channels` and `corner_scaling_sign` are not written, so the defaults from
-`surya/datasets/disk_alignment.py:corner_scaling_kwargs` apply: the 8 affected channels and sign `+1`.
+Since 2026-11-13, twins also carry `data.corner_scaling_sign: -1`. That value was measured, not assumed (see "Sign" below). `corner_scaling_channels`
+is not written, so the default 8 channels apply. Twins made before that date had no sign key and so
+used the code default `+1`, which doubles the shift.
 Everything else is identical to the source: seeds, replicates, epoch budgets, LR schedule,
 LoRA rank, and the validation/test indices. The originals are untouched, and their
 checkpoints must still be evaluated **without** the fix.
@@ -56,12 +57,26 @@ The bootstrap configs use the training host's `/mnt/efs/bathomas/...` path, whic
 These sets were deliberately not twinned: the archived ones (`*.pre-lrfix.*`, `*.10ep.*`, `*.4ep.*`) and the
 unstable `168hrs`, `672hr` and `2016hr`. Each can be added later with one `--src-dir` command.
 
+## Sign (measured 2026-11-13): the code default +1 is WRONG for the released cubes
+
+`check_disk_alignment.py` was run on the July holdout cubes 20240713_1700 and 20220708_1700, with 20231220_1700 as the control.
+hmi_m measured −69 px from hmi_bz raw (predicted 69), **−138 px after a +1 correction, and 0 px after −1**. aia94, 131, 304 and 335 agree.
+Full table in `KNOWN_ISSUE_channel_offset.md`. All 46 twin configs (40 bootstrap and 6 top-level) were then given
+`corner_scaling_sign: -1`. Pre-edit copies are in `/efs/bathomas/configs_backup_presign_20261113/`.
+`make_pxfix_configs.py` now writes the key itself and checks for it.
+
 ## Training status (as of 2026-11-13)
 
-- `168hrs_stable_seed_diag_pxfix`: **all 10 members trained**, 2026-11-11 to 13. boot01 has 10 epochs
-  and boot02–10 have 4, matching the source set's budgets.
-- `672hr_stable_seed_diag_pxfix`: **in progress**. boot01 is at epoch 1.
-- `672hr_stable_pxfix`, `168hrs_stable_pxfix` and every top-level twin: not trained.
+- **`168hrs_stable_seed_diag_pxshift2x`** (formerly `168hrs_stable_seed_diag_pxfix`): all 10 members were trained
+  2026-11-11 to 13 **with sign +1, i.e. on DOUBLE the released shift**. Checkpoints were moved to
+  `ar_seg_bootstrap/168hrs_stable_seed_diag_pxshift2x/`, and the as-trained configs were copied unchanged to
+  `configs_bootstrap/168hrs_stable_seed_diag_pxshift2x/`, so `--regime 168hrs_stable_seed_diag_pxshift2x`
+  still evaluates them under their own setting. This is a valid doubled-misregistration arm, not a fixed one.
+- `168hrs_stable_seed_diag_pxfix` (sign −1): **not trained**. Its checkpoint directory is empty.
+- `672hr_stable_seed_diag_pxfix`: **not trained** (sign −1). A sign +1 boot01 run (wandb `2vrdgyhg`, on another EC2
+  instance) was interrupted at epoch 4 on 2026-11-13 16:14 UTC. Its partial checkpoints (epoch_0–3 and best.pth, 8.3 GB) were
+  deleted at 16:19. `configs_bootstrap/672hr_stable_seed_diag_pxfix_sign+1/` keeps the configs it ran with, as a record only.
+- `672hr_stable_pxfix`, `168hrs_stable_pxfix` and every top-level twin: not trained, now sign −1.
 
 ## Tooling changes made alongside
 
@@ -75,13 +90,9 @@ unstable `168hrs`, `672hr` and `2016hr`. Each can be added later with one `--src
 
 ## Caveats when reading results
 
-1. **The sign is still unverified on a real summer cube** (`KNOWN_ISSUE_channel_offset.md`, "What has
-   and hasn't been verified"). The correction was checked only on a January cube that was synthetically
-   rescaled to July. If the sign is wrong, the fix-on runs *double* the misregistration on year-spanning
-   sets (up to ~140 px instead of ~70). Feb-2013 configs are low-risk (~8–10 px). Check with
-   `python check_disk_alignment.py s3://nasa-surya-bench/2011/07/20110701_0000.nc --s3_anon` in the surya env.
-   If it shows the shift runs the other way, add `corner_scaling_sign: -1` to the twins' `data:` block
-   and retrain.
+1. **Sign: resolved 2026-11-13; it is −1** (see "Sign" above). Any `_pxfix` result produced before that date
+   comes from a doubled-shift model. Re-check with
+   `PYTHONPATH=../.. python check_disk_alignment.py <july cube> --sign -1` in the surya env; the hmi_m residual should be under 1 px.
 2. **Twins inherit the source set's confounds.** In `168hrs_stable_seed_diag`, boot01 runs 10 epochs
    and boot02–10 run 4. The seed-diag vs. stable-parent contrast mixes seed with LR schedule and
    epoch budget, in both the fix-off and fix-on arms (see `CONFOUND_NOTES`). The fix-on vs. fix-off

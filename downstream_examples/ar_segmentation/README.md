@@ -505,6 +505,10 @@ Use the same setting for training, validation and inference, and run
 [KNOWN_ISSUE_channel_offset.md](KNOWN_ISSUE_channel_offset.md) for the evidence, the
 correction and the verification steps.
 
+A second input defect, lower priority: `hmi_v` is a raw Dopplergram whose level follows SDO's
+orbital velocity. Pretraining used the same raw channel, and an inference ablation shows the AR
+model barely depends on it. See [KNOWN_ISSUE_hmi_v_doppler.md](KNOWN_ISSUE_hmi_v_doppler.md).
+
 ## File Structure
 
 ```
@@ -522,6 +526,8 @@ ar_segmentation/
 ├── dataset.py                  # Dataset class implementation
 ├── check_disk_alignment.py     # Per-channel disk-offset check (see KNOWN_ISSUE_channel_offset.md)
 ├── KNOWN_ISSUE_channel_offset.md # Channel misregistration in the input cubes
+├── KNOWN_ISSUE_hmi_v_doppler.md  # hmi_v is raw Doppler (orbit + rotation); low priority
+├── hmi_v_ablation.py           # Inference with hmi_v raw / corrected / zeroed
 ├── segmentation_models.py      # Model definitions
 └── assets/                     # Data indices and downloaded data
 ```

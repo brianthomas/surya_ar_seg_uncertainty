@@ -906,3 +906,34 @@ Section 7 here is NOT comparable to any best.pth figure in this repo, including
 672hr_stable_infer_holdout_nonflaring30 (Brier 0.1168, bias +0.0021, ECE 0.0585), which is read
 only as cross-policy context. That is exactly why 672hr_stable_generalized had to be run rather
 than reusing that cache.
+
+
+hmi_v is raw Doppler; ablation says low priority (2026-12-02)
+
+THE CHANNEL IS UNCORRECTED. On 45 local cubes the on-disk median of hmi_v equals meta_0 obs_vr to
+within 10-20 m/s (obs_vr -2,946..+3,044 m/s over SDO's 24 h orbit), plus a ~2.85 km/s rotation
+gradient and a limb step to the 0 off-disk value. After scalers.yaml the on-disk mean swings
+-1.69..+1.53 and the spread falls from ~1.0 to 0.19-0.27 at |obs_vr| > 2 km/s. Full write-up in
+KNOWN_ISSUE_hmi_v_doppler.md.
+
+PRETRAINING USED IT RAW TOO. scalers.yaml hmi_v (mean +0.03, std 1.97, range -4.58..+4.55)
+matches the raw cubes (+0.05, 2.10, -4.24..+4.57), not a corrected channel (std ~1.0), and the
+Surya paper describes no Doppler correction. So fine-tune inputs match the frozen embedding;
+correcting only at fine-tune time creates a mismatch.
+
+THE MODEL BARELY USES IT. hmi_v_ablation.py on 168hrs_stable_seed_diag_pxfix boot01 epoch 3
+(wandb sdv0blyg), 30 non-flaring cubes, hmi_v raw / corr (obs_vr + fitted rotation/limb removed) /
+zero. Runner /efs/bathomas/hmiv_ablation/run_ablation.sh, logs run.log run2.log run3.log, outputs
+/efs/bathomas/ar_seg_bootstrap/168hrs_stable_seed_diag_pxfix_infer_holdout_nonflaring30_hmiv_*,
+analysis /efs/bathomas/hmiv_ablation/analysis.log. The raw rerun is bit-identical to the existing
+prob_boot01.nc. Paired vs raw, n=30: IoU +0.004 (corr, p 0.04) / +0.003 (zero, p 0.07); ASSD
+within 1 px (the pixel-shift fix was -14.9 px here); precision -0.02, recall +0.02 (masks ~5%
+larger); bias_fired +0.02 (worse); 7% of fired pixels flip, all at the boundary.
+
+THE DECISIVE TEST IS NEGATIVE: raw-arm error does not track |obs_vr| (rho -0.04 ASSD, -0.27 IoU,
+p 0.15). corr ~ zero, so the correction recovers nothing the model uses.
+
+VERDICT: no _vfix arm. Subtract obs_vr only in a retrain made for another reason; the proper fix
+is upstream (correct the dataset, refit the scaler, re-pretrain). Caveat: one member, one epoch,
+and corr/zero are out-of-distribution for the frozen embedding -- an upper bound for this model,
+not a measurement of what retraining on corrected hmi_v would do.
