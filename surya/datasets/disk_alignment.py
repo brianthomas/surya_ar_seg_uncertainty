@@ -102,8 +102,11 @@ def undo_corner_scaling(
         channels: Channel name for each index of ``data``'s first axis.
         rsun_obs: ``{channel: RSUN_OBS}`` for at least the affected channels present.
         affected: Channels to correct; defaults to ``CORNER_SCALED_CHANNELS``.
-        sign: +1 applies ``out(x) = in(x + d)``; -1 reverses the direction. Only for use if
-            a measurement (check_disk_alignment.py) shows the shift runs the other way.
+        sign: +1 applies ``out(x) = in(x + d)``; -1 reverses the direction. The released
+            cubes NEED -1: on real July cubes (2026-11-13) check_disk_alignment.py measured
+            hmi_m at -69 px from hmi_bz raw, -138 px after +1 and 0 px after -1. The +1
+            default is kept only so existing configs keep their behaviour; any config that
+            turns the fix on must set ``corner_scaling_sign: -1``.
         center: Pixel about which the correct scaling should have been done. Defaults to
             half the image height (2048 for 4096 cubes).
     Returns:
