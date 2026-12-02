@@ -321,6 +321,52 @@ BEST_EPOCH_BY_REGIME = {
         "boot09": (2, 0.6018, "s9vokocg"),
         "boot10": (3, 0.6208, "bxx09je1"),
     },
+    # The sign -1 pixel-shift-fix retrain of 168hrs_stable_seed_diag (fix_corner_scaling true,
+    # corner_scaling_sign -1; see PIXEL_SHIFT_FIX_CONFIGS.md). Best-generalized picks from
+    #     python epoch_select.py --sweep-arm 168hrs_stable_seed_diag_pxfix \
+    #         --baseline-arm 168hrs_stable_seed_diag
+    # on 2026-11-24 (CSV: ar_seg_bootstrap/168hrs_stable_seed_diag_pxfix_epoch_selection.csv),
+    # the same policy as the fix-off entry above, whose tuples that run reproduced exactly.
+    # Budget-matched to its twin member for member (boot01 10 epochs, boot02-10 4).
+    "168hrs_stable_seed_diag_pxfix": {
+        "boot01": (3, 0.5189, "sdv0blyg"),
+        "boot02": (1, 0.5379, "yeq3ztlf"),
+        "boot03": (1, 0.5353, "awl0quru"),
+        "boot04": (3, 0.5295, "9aid6x3e"),
+        "boot05": (3, 0.5300, "npmkvzj2"),
+        "boot06": (0, 0.4281, "e0l0ohf1"),
+        "boot07": (2, 0.5423, "0d1cal6j"),
+        "boot08": (2, 0.4737, "pmfotsg4"),
+        "boot09": (1, 0.4995, "e0b3r0z5"),
+        "boot10": (2, 0.4686, "x07jljpq"),
+    },
+    # The sign -1 pixel-shift-fix twin of 672hr_stable_seed_diag, best-generalized picks from
+    #     python epoch_select.py --sweep-arm 672hr_stable_seed_diag_pxfix \
+    #         --baseline-arm 672hr_stable_seed_diag
+    # on 2026-11-24 (CSV: ar_seg_bootstrap/672hr_stable_seed_diag_pxfix_epoch_selection.csv).
+    # NOT BUDGET-MATCHED to its twin: the pxfix configs were copied from the unsuffixed config
+    # dir, which carries max_epochs 6 for all ten, so all ten trained 6 epochs -- whereas the
+    # fix-off arm has boot06/07/09/10 at 6, boot01 at 5 and boot02-05/08 at 4. Only those four
+    # members isolate the fix; for the other six the contrast is fix AND epoch budget.
+    "672hr_stable_seed_diag_pxfix": {
+        "boot01": (2, 0.5856, "tzjk08ku"),
+        "boot02": (4, 0.6188, "yz25soba"),
+        "boot03": (4, 0.6611, "n0ks1qk2"),
+        "boot04": (5, 0.6413, "jmp0qejm"),
+        "boot05": (2, 0.6385, "1jnkp7yv"),
+        "boot06": (5, 0.6417, "3roy77fu"),
+        "boot07": (4, 0.6591, "eyd8yv52"),
+        "boot08": (3, 0.5898, "it4og2ra"),
+        "boot09": (4, 0.6278, "gmjqk3zo"),
+        "boot10": (4, 0.6252, "l6t12et0"),
+    },
+    # Epoch-matched fix-off control for the entry above: the SAME 168hrs_stable_seed_diag boot01
+    # checkpoint directory read at epoch 3 instead of its epoch_select pick (2). Not a regime on
+    # disk -- run with --weights_root/--config_dir pointed at 168hrs_stable_seed_diag and its own
+    # --output_root, like the *_generalized entries. Val IoU is that run's epoch-3 value (log).
+    "168hrs_stable_seed_diag_boot01ep3": {
+        "boot01": (3, 0.4857, "69tyui4d"),
+    },
 }
 
 DEFAULT_REGIME = "168hrs"

@@ -107,10 +107,12 @@ CONFOUND_NOTES = {
         "and run_bootstrap_inference.py read it from the member config).",
     ],
     ("672hr_stable_seed_diag_pxfix", "672hr_stable_seed_diag"): [
-        "the twin differs from its parent ONLY in data.fix_corner_scaling (plus the _pxfix job_id",
-        "and checkpoint path); seeds, replicates and per-member epoch budgets are copied as-is,",
-        "so any budget mix in the parent set is reproduced, not removed. Backbone caveat as for",
-        "the 672hr_stable_pxfix pair.",
+        "NOT budget-matched: the twin's configs were copied from the unsuffixed config dir, which",
+        "carries max_epochs 6 for all ten, so every pxfix member trained 6 epochs -- but the",
+        "fix-off arm has only boot06/07/09/10 at 6 (boot01 at 5, boot02-05/08 at 4). Only those",
+        "four members isolate data.fix_corner_scaling; for the other six the contrast is the fix",
+        "AND epoch budget. Seeds and replicates are matched. Backbone caveat as for the",
+        "672hr_stable_pxfix pair.",
     ],
     ("672hr_stable_seed_diag_pxfix", "672hr_stable_pxfix"): [
         "the fix-on mirror of (672hr_stable_seed_diag, 672hr_stable): copied configs, so it",
