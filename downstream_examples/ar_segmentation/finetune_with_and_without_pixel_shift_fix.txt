@@ -1,0 +1,97 @@
+Surya AR segmentation finetuning: with and without the pixel-shift fix
+=======================================================================
+
+Repo: ~/Code/surya_ar_seg_uncertainty
+Setting: data.fix_corner_scaling (see downstream_examples/ar_segmentation/KNOWN_ISSUE_channel_offset.md)
+
+The two runs are identical except for one step: how each sample's input cube is read.
+Everything before and after that step is the same code and the same settings. What
+changes is what the model sees, and that in turn changes what it can learn.
+
+
+THE STEPS, SIDE BY SIDE
+-----------------------
+
+1. Config
+   Without fix: fix_corner_scaling: false, or the key left out.
+   With fix:    fix_corner_scaling: true.
+
+2. Build datasets (get_dataloaders)
+   Without fix: ArDSDataset for train and validation.
+   With fix:    Same, plus the three correction settings passed through to
+                HelioNetCDFDataset.
+
+3. Load pretrained backbone, apply LoRA
+   Both: same weights.
+
+4. Read cube (load_nc_data)
+   Both: download and decode the 13 channels as (13, 4096, 4096).
+
+5. Recenter channels
+   Without fix: (no step)
+   With fix:    Read RSUN_OBS from each channel's meta_1, compute
+                d = (976 / RSUN_OBS - 1) * 2048, and translate the 8 affected channels
+                (aia94, aia131, aia171, aia193, aia211, aia304, aia335, hmi_m) by d px on
+                both axes, with zero fill.
+
+6. Normalize (transform_data)
+   Without fix: signum-log and standardize with scalers.yaml, optional pooling.
+   With fix:    Same, on the recentered cube.
+
+7. Load AR mask
+   Both: read union_with_intersect from the .h5 file, divide by 255. Mask unchanged.
+
+8. Forward pass, BCE loss
+   Without fix: the model gets 8 shifted channels and 5 aligned ones; the target matches
+                only the 5.
+   With fix:    all 13 channels and the target line up.
+
+9. Validation
+   Without fix: uncorrected, same as training.
+   With fix:    corrected, same as training.
+
+10. Checkpoints
+   Without fix: must be evaluated without the fix.
+   With fix:    must be evaluated with the fix.
+
+
+WHAT DIFFERS IN PRACTICE
+------------------------
+
+What the labels line up with
+  - Without the fix, the mask matches hmi_bz, hmi_bx, hmi_by, hmi_v and aia1600. In the
+    EUV channels and hmi_m, the same active region sits up to ~70 px away, and the
+    distance depends on the date. The model can't see the date, so it either learns to
+    discount the shifted channels or blurs its boundaries to cover both positions.
+  - With the fix, an active region sits in the same place in every channel and in the
+    mask.
+
+What varies through the year
+  - Without the fix, a summer sample and a winter sample have a different geometry
+    between channel groups.
+  - With the fix, the geometry is the same all year; only the solar features change.
+
+Where this shows up in the uncertainty work
+  - Without the fix, part of the boundary uncertainty and the ensemble disagreement may
+    come from the misregistration rather than from the Sun.
+  - With the fix, that source is gone, so what remains is closer to real data and model
+    uncertainty.
+
+What the backbone was trained on
+  - In both cases the pretrained backbone learned from offset data. With the fix, the
+    LoRA adapters also have to absorb the change from pretraining to aligned inputs.
+
+
+WHAT DOESN'T CHANGE
+-------------------
+
+- Model, losses, hyperparameters, data splits, masks and pretrained weights are all
+  identical.
+- Normalization: scalers.yaml was fit on uncorrected data, but the fix only moves pixels.
+  The zero-filled strip of up to ~70 px at one edge is off-limb background, so the
+  per-channel statistics hardly change.
+- Cost: the fix shifts 8 arrays per sample, which is negligible next to the ~7 s it takes
+  to download and decode each cube.
+- The February 2013 configs: at about 8-10 px of offset, those runs behave almost the same
+  either way. The two pipelines diverge most on summer samples and on any run that trains
+  across the whole year.
