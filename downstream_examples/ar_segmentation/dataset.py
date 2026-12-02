@@ -21,6 +21,21 @@ _MASK_SETUP_HINT = (
 )
 
 
+def drop_hmi_probability_from_config(config: dict) -> float:
+    """``drop_hmi_probability`` from a training config, accepting the legacy misspelling.
+
+    Every config written before 2026-12-02 (175 of them, including all of
+    /efs/bathomas/configs_bootstrap) spells the key ``drop_hmi_probablity``. Both spellings
+    are read so those configs keep working; giving both with different values is an error.
+    """
+    keys = [k for k in ("drop_hmi_probability", "drop_hmi_probablity") if k in config]
+    values = {float(config[k]) for k in keys}
+    if len(values) > 1:
+        raise ValueError(f"Conflicting drop-HMI probabilities in config: "
+                         f"{ {k: config[k] for k in keys} }")
+    return values.pop() if values else 0.0
+
+
 class ArDSDataset(HelioNetCDFDataset):
     def __init__(
         self,
@@ -33,7 +48,7 @@ class ArDSDataset(HelioNetCDFDataset):
         rollout_steps: int,
         scalers=None,
         num_mask_aia_channels=0,
-        drop_hmi_probablity=0,
+        drop_hmi_probability=0.0,
         use_latitude_in_learned_flow=False,
         channels: list[str] | None = None,
         phase="train",
@@ -42,6 +57,10 @@ class ArDSDataset(HelioNetCDFDataset):
         ar_mask_root_path: str | None = None,
         **helio_kwargs,
     ):
+        # drop_hmi_probability zeroes the LAST channel (hmi_v in every config here) after
+        # normalization, via the base class's RandomChannelMaskerTransform. Note that
+        # __getitem__ below does not call the masker, so as of 2026-12-02 forwarding the
+        # value records it on the dataset but does not yet apply it.
         # helio_kwargs forwards options this class does not re-declare (S3 access,
         # pooling, ...) straight through to HelioNetCDFDataset.
         super().__init__(
@@ -53,6 +72,7 @@ class ArDSDataset(HelioNetCDFDataset):
             rollout_steps=rollout_steps,
             scalers=scalers,
             num_mask_aia_channels=num_mask_aia_channels,
+            drop_hmi_probability=drop_hmi_probability,
             use_latitude_in_learned_flow=use_latitude_in_learned_flow,
             channels=channels,
             phase=phase,

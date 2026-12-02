@@ -13,7 +13,7 @@ import wandb
 import dask.base  # noqa: F401
 
 # Now try imports
-from dataset import ArDSDataset
+from dataset import ArDSDataset, drop_hmi_probability_from_config
 from torch.amp import GradScaler, autocast
 from torch.distributed.algorithms._checkpoint.checkpoint_wrapper import (
     CheckpointImpl,
@@ -552,7 +552,7 @@ def get_dataloaders(config, scalers):
         rollout_steps=config["rollout_steps"],
         scalers=scalers,
         num_mask_aia_channels=config["num_mask_aia_channels"],
-        drop_hmi_probablity=config["drop_hmi_probablity"],
+        drop_hmi_probability=drop_hmi_probability_from_config(config),
         use_latitude_in_learned_flow=config["use_latitude_in_learned_flow"],
         channels=channels,
         phase="train",
@@ -570,7 +570,7 @@ def get_dataloaders(config, scalers):
         rollout_steps=config["rollout_steps"],
         scalers=scalers,
         num_mask_aia_channels=config["num_mask_aia_channels"],
-        drop_hmi_probablity=config["drop_hmi_probablity"],
+        drop_hmi_probability=drop_hmi_probability_from_config(config),
         use_latitude_in_learned_flow=config["use_latitude_in_learned_flow"],
         channels=channels,
         phase="valid",
