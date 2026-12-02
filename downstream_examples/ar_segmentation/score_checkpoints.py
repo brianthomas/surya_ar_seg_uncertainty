@@ -66,7 +66,7 @@ from torch.utils.data import DataLoader
 # .load() path runs in forked DataLoader workers.
 import dask.base  # noqa: F401
 
-from dataset import ArDSDataset
+from dataset import ArDSDataset, drop_hmi_probability_from_config
 from finetune import custom_collate_fn
 from infer import load_model
 from surya.datasets.disk_alignment import corner_scaling_kwargs
@@ -107,7 +107,7 @@ def build_dataset(config, scalers, ar_index, sdo_index):
         rollout_steps=config["rollout_steps"],
         scalers=scalers,
         num_mask_aia_channels=config["num_mask_aia_channels"],
-        drop_hmi_probablity=config["drop_hmi_probablity"],
+        drop_hmi_probability=drop_hmi_probability_from_config(config),
         use_latitude_in_learned_flow=config["use_latitude_in_learned_flow"],
         channels=channels,
         phase="valid",
